@@ -12,17 +12,36 @@ ConfigMap, không cần chỉnh tay để dựng lại.
 
 ## Chuẩn bị Secret Grafana
 
-Secret chỉ tồn tại trong namespace `observability`, không được commit. Lần đầu
-tạo password ngẫu nhiên trong biến PowerShell; lệnh không in password:
+Secret chỉ tồn tại trong namespace `observability`, không được commit. Đoạn
+dưới dùng `RandomNumberGenerator.Create().GetBytes()` tương thích Windows
+PowerShell 5.1 và PowerShell mới. Nó kiểm tra cluster/namespace trước, chỉ tạo
+Secret khi danh sách Secret được đọc thành công và chưa có `grafana-admin`.
+Lệnh không in password; giá trị được truyền cho tiến trình `kubectl`, nên chỉ
+thực hiện trên máy local tin cậy.
 
 ```powershell
-if (-not (kubectl --context minikube -n observability get secret grafana-admin --ignore-not-found)) {
+kubectl --context minikube get --raw='/readyz' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Minikube API chưa sẵn sàng' }
+kubectl --context minikube apply -f deploy/observability/local/namespace.yaml
+if ($LASTEXITCODE -ne 0) { throw 'Không chuẩn bị được namespace observability' }
+$secretNames = @(kubectl --context minikube -n observability get secrets -o name)
+if ($LASTEXITCODE -ne 0) { throw 'Không đọc được danh sách Secret; dừng để tránh ghi đè' }
+if ($secretNames -notcontains 'secret/grafana-admin') {
   $bytes = New-Object byte[] 24
-  [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-  $password = [Convert]::ToBase64String($bytes)
-  kubectl --context minikube create namespace observability
-  kubectl --context minikube -n observability create secret generic grafana-admin --from-literal=admin-password=$password
-}
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try {
+    $rng.GetBytes($bytes)
+    $grafanaPassword = [Convert]::ToBase64String($bytes)
+    if ($grafanaPassword.Length -ne 32) { throw 'Không tạo được password hợp lệ' }
+    kubectl --context minikube -n observability create secret generic grafana-admin `
+      --from-literal="admin-password=$grafanaPassword"
+    if ($LASTEXITCODE -ne 0) { throw 'Không tạo được Secret Grafana' }
+  } finally {
+    $rng.Dispose()
+    [Array]::Clear($bytes, 0, $bytes.Length)
+    $grafanaPassword = $null
+  }
+} else { Write-Output 'Giữ Secret grafana-admin hiện có' }
 ```
 
 Khi Secret đã tồn tại, giữ nguyên password để các lần apply sau không thay đổi

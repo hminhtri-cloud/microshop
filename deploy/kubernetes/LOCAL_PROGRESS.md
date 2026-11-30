@@ -140,3 +140,30 @@
 - Next: verify capacity after restarting; load and roll out the frontend image
   containing the gateway metrics blocks, then deploy Grafana if feasible. Test
   both alert transitions and the remaining operational scenarios separately.
+
+## 2026-11-30 — Resource check and Grafana bootstrap documentation
+
+- Fetched origin on `feature/k8s-local-auth`; there were no commits in
+  `origin/develop` missing from the branch. Both pre-existing init-script
+  modifications remained outside the staged changes; index and worktree were
+  LF and no content difference appeared with `--ignore-space-at-eol`.
+- Before starting Minikube, the host had 2.86 GiB available RAM, C: had
+  17.76 GiB free, and D: had 25.20 GiB free. Docker Linux engine was reachable;
+  Compose project containers and Minikube were stopped. No Docker containers
+  were running, but both Docker Desktop and Ubuntu WSL distributions were
+  running, and `vmmemWSL` used approximately 2.73 GiB of working set.
+- Did not start the existing 4 GiB Minikube profile under that memory pressure:
+  the preceding run dropped to 1.05 GiB free after starting with 6.73 GiB free.
+  No other WSL distribution, personal application, PVC, Secret or volume was
+  stopped or deleted. The frontend rollout, alerts, Grafana and operational
+  tests remain unverified in this session.
+- Fixed the Grafana Secret instructions in `deploy/observability/local/README.md`:
+  Windows PowerShell 5.1/.NET Framework 4.8 on this laptop lacks the static
+  `RandomNumberGenerator.Fill` method. `Create().GetBytes()` generated a
+  32-character value in a local check without printing it. The instructions
+  now fail closed on cluster/Secret-list errors and keep an existing Secret.
+  Offline mocked checks passed for a missing Secret, an existing Secret, and a
+  denied Secret list; actual Grafana Secret creation was not attempted.
+- Logging remains local `kubectl logs`, not a centralized logging pipeline.
+  Registry, CI policy and AWS still require A/B decisions recorded in
+  `docs/CI_GITOPS_HANDOFF.md`.

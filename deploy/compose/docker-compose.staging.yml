@@ -1,0 +1,33 @@
+# Dùng cùng docker-compose.yml ở root, không chạy riêng file này.
+# Compose >= 2.24.4: !reset xóa cấu hình cũ, !override thay thế toàn bộ danh sách.
+services:
+  mysql:
+    # Database chỉ được truy cập trong mạng Docker.
+    ports: !reset []
+
+  auth-service:
+    # Staging tải image đã quét từ Harbor, không build lại trên EC2.
+    build: !reset null
+    image: ${HARBOR_REGISTRY:?Set HARBOR_REGISTRY}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/auth-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    platform: linux/amd64
+    ports: !reset []
+
+  product-service:
+    build: !reset null
+    image: ${HARBOR_REGISTRY:?Set HARBOR_REGISTRY}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/product-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    platform: linux/amd64
+    ports: !reset []
+
+  order-service:
+    build: !reset null
+    image: ${HARBOR_REGISTRY:?Set HARBOR_REGISTRY}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/order-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    platform: linux/amd64
+    ports: !reset []
+
+  frontend:
+    build: !reset null
+    image: ${HARBOR_REGISTRY:?Set HARBOR_REGISTRY}/${HARBOR_PROJECT:?Set HARBOR_PROJECT}/frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    platform: linux/amd64
+    # Mặc định chỉ mở qua SSH tunnel. Có thể đổi bind IP khi có HTTPS proxy.
+    ports: !override
+      - "${STAGING_BIND_IP:-127.0.0.1}:8080:80"

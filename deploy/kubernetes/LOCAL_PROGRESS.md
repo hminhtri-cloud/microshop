@@ -167,3 +167,30 @@
 - Logging remains local `kubectl logs`, not a centralized logging pipeline.
   Registry, CI policy and AWS still require A/B decisions recorded in
   `docs/CI_GITOPS_HANDOFF.md`.
+
+## 2026-12-03 — Integrate develop and check resource budget
+
+- Fetched `origin/develop` at `9d8829e`, reviewed the Harbor/EC2 Compose
+  staging and Terraform changes, then merged it into the feature branch
+  without conflicts. The two previously modified database init scripts were
+  retained and were not staged. Local Kubernetes and EC2 Compose staging are
+  distinct environments; the Terraform K3s definitions are not evidence that
+  AWS resources have been provisioned.
+- `git ls-files --eol` showed five newly added staging/EC2 shell scripts were
+  LF in Git but checked out with CRLF on Windows. Added explicit LF attributes
+  for those five paths and normalized their worktree bytes without changing
+  shell commands.
+- Before starting Docker or Minikube, Windows had 4.37 GiB available RAM,
+  10.38 GiB free on C: and 25.96 GiB on D:. Docker Desktop and the Docker
+  service were not running; WSL distributions were stopped. Brave processes,
+  VS Code processes, Windows memory compression and antivirus were among the
+  largest visible consumers. No personal app was terminated. The prior full
+  local run left only 1.05 GiB after starting at 6.73 GiB free, so restarting
+  Docker and the 4 GiB Minikube profile at 4.37 GiB free would risk pressure.
+  Runtime checks remain pending until there is more memory headroom.
+- Updated the CI/GitOps handoff: CI now configures Harbor publishing after
+  successful verification on develop/main pushes, while Trivy remains
+  report-only. GitHub Actions reported the PR #23 merge run's four login/push
+  steps successful; the PR #24 merge run passed verify but failed all four
+  image jobs at Harbor login. The cause is not established from job metadata.
+  Server and Harbor runtime were not accessed or verified.

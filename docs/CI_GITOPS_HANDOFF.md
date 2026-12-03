@@ -1,43 +1,58 @@
 # Handoff CI, registry và GitOps
 
-Tài liệu này ghi nhận ranh giới giữa pipeline do A phụ trách, registry/AWS do B
-phụ trách, và manifest GitOps local do C phụ trách.
+Trạng thái dưới đây được đối chiếu từ cấu hình Git sau khi tích hợp
+`origin/develop` tại `9d8829e`. Cấu hình trong repo không chứng minh workflow,
+Harbor hoặc EC2 hiện đang hoạt động; cần kiểm tra kết quả thật riêng.
 
-## Hiện trạng đã kiểm tra
+## Kết quả CI đã đọc ngày 2026-12-03
 
-`.github/workflows/image-security.yml` build bốn image (Auth, Product, Order,
-frontend) và scan Trivy `HIGH,CRITICAL` trên pull request và push vào
-`develop`/`main`. Image có tag `${{ github.sha }}` trong job, nhưng chỉ là
-artifact tạm của runner: workflow không đăng nhập hay push registry.
+- [Run của merge PR #23](https://github.com/hminhtri-cloud/microshop/actions/runs/47029194181)
+  tại `467ea041a94264421fcf7cf999728f12ab1946ad`: `verify` thành công;
+  các bước scan, login và push trong cả bốn job image báo thành công.
+- [Run của merge PR #24](https://github.com/hminhtri-cloud/microshop/actions/runs/47087832610)
+  tại `9d8829eb493862fa4b4b34d02d6c1dbde5d75042`: `verify` thành công;
+  cả bốn job image thất bại tại bước `Log in to Harbor`. Metadata job chưa
+  xác định nguyên nhân; không suy luận do password, mạng hay trạng thái server.
+- Không truy cập Harbor hoặc EC2 để kiểm tra image, server hoặc deployment thực
+  tế. Trivy success vẫn không đồng nghĩa không có lỗ hổng do exit code report-only.
 
-`exit-code: "0"` khiến report Trivy được upload 14 ngày nhưng lỗ hổng
-HIGH/CRITICAL không làm job fail. Vì vậy status xanh không chứng minh image
-không có lỗ hổng. Workflow cũng không chạy khi push thuần vào feature branch;
-pull request hướng `develop`/`main` mới kích hoạt.
+## Luồng đã được cấu hình
 
-## Phần local hoàn thành
+- `.github/workflows/ci.yml` chạy kiểm thử khi PR vào hoặc push `develop`/`main`.
+  Sau job `verify` thành công trên sự kiện push, job `publish-images` gọi
+  `.github/workflows/image-security.yml`.
+- Workflow image build bốn service với tag Git SHA, quét Trivy và upload report.
+  Trên push được gọi từ CI, cấu hình đăng nhập Harbor rồi tag/push bốn image tới
+  `HARBOR_REGISTRY`/`HARBOR_PROJECT`, dùng credential từ GitHub Secrets. PR chỉ
+  build/scan, không push. Trivy vẫn có `exit-code: "0"`, nên job xanh không
+  chứng minh không có lỗ hổng HIGH/CRITICAL; các lỗi công cụ khác vẫn có thể
+  làm job fail.
+- Tag SHA cho phép đối chiếu nguồn nhưng chưa chứng minh Harbor ngăn ghi đè
+  tag; cần xác nhận chính sách immutable hoặc triển khai theo digest. Việc push
+  bốn image là các job riêng: cần xác minh đủ cả bốn thành công trước deploy.
+- `deploy/compose/docker-compose.staging.yml` và `deploy/scripts/` mô tả EC2
+  staging dùng Compose, pull Harbor thủ công, smoke test và backup. Repo EC2
+  ghi nhận SSH/Docker từng được kiểm tra, nhưng lượt tích hợp local này không
+  truy cập server và không xác nhận trạng thái hiện tại hoặc deploy ứng dụng.
+- `infrastructure/aws/terraform/environments/dev` và các module mô tả VPC,
+  security group và EC2 dự kiến cho K3s. Đây là cấu hình Terraform, không phải
+  bằng chứng đã provision; không đồng nhất với EC2 Compose staging đã mô tả.
+- Argo `deploy/argocd/local/application.yaml` chỉ quản lý Kustomize local
+  trên Minikube. Các tag `microshop-*` load thủ công vào node không phải image
+  Harbor đã được CI phát hành; chưa có bước cập nhật manifest GitOps từ CI.
 
-`deploy/kubernetes/overlays/local/kustomization.yaml` ghim tag image local,
-và Argo Application theo dõi chính nhánh feature. `minikube image load` chỉ
-chứng minh image có trong node local; nó không phải delivery pipeline hoàn
-chỉnh, không có registry hay provenance từ CI.
+## Cần A xác nhận
 
-## Cần A xác nhận/cung cấp
+1. Trạng thái workflow thực tế trên commit merge: cả bốn report/image, biến
+   `HARBOR_REGISTRY`, `HARBOR_PROJECT`, secrets và quyền robot CI.
+2. Chính sách xử lý HIGH/CRITICAL, tag bất biến/digest, SBOM và signing trước
+   khi promote; ai duyệt thay đổi manifest GitOps qua PR.
+3. Quy trình xử lý trường hợp chỉ một phần bốn image push thành công.
 
-1. Chính sách trigger cho feature branch/PR và ngưỡng severity nào phải fail.
-2. Quy tắc tag bất biến (commit SHA/digest), SBOM, signing và policy review
-   report Trivy trước khi promote.
-3. Quyền/secrets CI tối thiểu để login registry, push image và cập nhật
-   manifest qua PR; không đưa credential vào repository.
+## Cần B xác nhận
 
-## Cần B xác nhận/cung cấp
-
-1. Registry/ECR repository, region, lifecycle policy và IAM role/OIDC cho CI.
-2. Chuẩn image URL theo môi trường và quy trình promote digest từ local/dev
-   sang AWS.
-3. Terraform ownership cho registry, IAM và hạ tầng runtime; C không tạo AWS
-   resource trong phạm vi local.
-
-Khi A/B cung cấp các quyết định trên, C có thể thay tag local bằng image digest
-đã promote trong overlay môi trường phù hợp, qua PR GitOps thay vì apply trực
-tiếp.
+1. Ownership, state và kết quả plan của Terraform; đối chiếu EC2/K3s dự kiến
+   với EC2 Compose staging đã có, không tự coi chúng là cùng môi trường.
+2. Quyền truy cập staging/Harbor, robot pull, backup/restore và vận hành HTTPS.
+3. Đích registry, chính sách giữ image và quy trình promote digest giữa các
+   môi trường, trước khi C đề xuất overlay cloud hoặc pipeline GitOps.

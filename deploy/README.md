@@ -15,7 +15,9 @@ Trạng thái hiện tại:
 - `deploy/compose/` có override staging dùng image từ Harbor và file cấu hình mẫu.
 - `deploy/scripts/` có deploy, smoke test, backup và lệnh Compose cho staging.
 - Xem [hướng dẫn staging](compose/README.md). Chưa triển khai EC2 staging thực tế/CD tự động.
-- `deploy/kubernetes/` mới là Kustomize layout; chưa deploy cluster.
+- `deploy/kubernetes/` có Kustomize local đã thử trên Minikube; các kiểm thử
+  runtime còn thiếu được ghi trong [tiến độ local](kubernetes/LOCAL_PROGRESS.md).
+  Đây là môi trường riêng, không thay thế EC2 Compose staging.
 - AWS provisioning đặt ở `infrastructure/aws/terraform/`, không chạy tự động từ đây.
 
 Xem [Deployment Architecture](../docs/DEPLOYMENT_ARCHITECTURE.md) trước khi thêm resource.

@@ -1,22 +1,15 @@
-# AWS Terraform Placeholder
+# AWS Terraform
 
-Đây là vị trí dành cho Terraform modules/workspaces sau này:
+Terraform trong `environments/dev` tham chiếu các module `module/vpc`,
+`module/security_group` và `module/ec2`. Cấu hình mô tả VPC, subnet công khai,
+security group và các EC2 dự kiến cho K3s, đồng thời tạo Ansible inventory.
+Đây là cấu hình dự kiến, không chứng minh tài nguyên đã được tạo hay đồng nhất
+với EC2 chạy Compose staging trong `infrastructure/aws/ec2/README.md`.
 
-```text
-terraform/
-├── modules/
-│   ├── network/
-│   ├── ecr/
-│   ├── rds/
-│   └── eks/
-└── environments/
-    ├── staging/
-    └── production/
-```
+Trước khi sử dụng, B cần xác nhận ownership, tài khoản, state/backend, chi phí,
+đầu vào và security group; review `terraform plan` trước `apply`. Không lưu
+secrets plaintext trong `tfvars` hay commit state. Chưa có xác nhận remote state
+hoặc việc triển khai trong lượt review local này.
 
-Chưa có `.tf` resource nào để tránh tạo AWS ngoài ý muốn. Khi triển khai:
-
-- Remote state dùng S3 + DynamoDB locking hoặc backend tương đương.
-- Mỗi environment có state và account/role phù hợp.
-- Secrets tham chiếu từ AWS Secrets Manager, không đặt plaintext trong `tfvars`.
-- Chạy `terraform plan` và review trước `apply`.
+Các file trong thư mục này không tự tạo tài nguyên khi được đọc hoặc render
+Kustomize. Không chạy Terraform trên AWS chỉ để kiểm tra Kubernetes local.

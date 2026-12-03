@@ -15,6 +15,8 @@ có thể mới có một phần image trên Harbor.
 
 ## 2. Chuẩn bị EC2 staging
 
+- Staging hiện có được quản lý tại [Terraform staging](../../infrastructure/aws/terraform/README.md).
+  Elastic IP hiện tại là `100.50.159.236`; có thể lấy lại bằng `terraform output -raw public_ip`.
 - Ubuntu **x86_64**, khuyến nghị 4 GB RAM trở lên, có Docker và Compose >= 2.24.4.
 - Dùng EC2 riêng với Harbor. EC2 staging cần truy cập HTTPS tới Harbor.
 - Security Group: SSH 22 chỉ từ IP của anh. Bản demo qua SSH tunnel không cần mở 8080.
@@ -68,7 +70,7 @@ Ví dụ `ports: !reset []` đóng port host của backend, không chặn kết 
 Trên **Mac**, thay IP bằng IP máy staging, không phải máy Harbor:
 
 ```bash
-ssh -L 18080:127.0.0.1:8080 ubuntu@<STAGING_PUBLIC_IP>
+ssh -i ~/.ssh/id_ed25519 -L 18080:127.0.0.1:8080 ubuntu@100.50.159.236
 ```
 
 Giữ terminal SSH mở rồi truy cập **http://localhost:18080**.

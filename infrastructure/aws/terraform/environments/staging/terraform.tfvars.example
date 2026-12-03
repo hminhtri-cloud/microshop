@@ -1,0 +1,7 @@
+# Copy thành terraform.tfvars trong cùng thư mục trước khi chạy Terraform.
+# AMI/subnet bên dưới khớp với máy staging hiện tại.
+aws_region          = "us-east-1"
+subnet_id           = "subnet-084c7370cdb5b1d7d"
+ami_id              = "ami-014035e58e83d7505"
+admin_cidr          = "203.0.113.10/32" # Thay bằng public IP hiện tại của Mac.
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"

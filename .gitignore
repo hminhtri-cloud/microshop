@@ -14,3 +14,27 @@ test-results/
 .terraform/
 *.tfstate
 *.tfstate.*
+.staging-current-tag
+.staging-previous-tag
+.backups/
+
+# Terraform sensitive files
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+crash.*.log
+
+# Terraform local configuration
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# SSH private keys
+*.pem
+*.key
+id_rsa
+id_ed25519

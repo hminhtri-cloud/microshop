@@ -127,6 +127,9 @@ Terraform không tự clone repo, đăng nhập Harbor hay deploy image; các b�
 Hiện dùng **local state** tại `environments/staging/terraform.tfstate` trên Mac
 đã chạy apply. State, file `tfvars` và plan đều được Git bỏ qua; lock file provider
 `.terraform.lock.hcl` được đưa vào repo.
+Lock file đã có checksum cho Mac ARM và Linux AMD64 để dùng được trên máy anh
+và runner GitHub. Khi đổi phiên bản provider, cập nhật ở mỗi environment bằng
+`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64`.
 
 - Giữ lại và sao lưu state riêng; chỉ một người chạy apply trên staging này.
 - Không để hai thành viên dùng hai state độc lập cùng sửa các tài nguyên này.

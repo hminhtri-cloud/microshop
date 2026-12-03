@@ -1,2 +1,7 @@
 services/product-service/init-product-db.sh text eol=lf
 services/order-service/init-order-db.sh text eol=lf
+deploy/scripts/backup-staging.sh text eol=lf
+deploy/scripts/deploy-staging.sh text eol=lf
+deploy/scripts/smoke-test.sh text eol=lf
+deploy/scripts/staging-compose.sh text eol=lf
+infrastructure/aws/ec2/staging-user-data.sh text eol=lf

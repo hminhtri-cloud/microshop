@@ -1,0 +1,48 @@
+name: Terraform Checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "infrastructure/aws/terraform/**"
+      - "infrastructure/aws/ec2/staging-user-data.sh"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "infrastructure/aws/terraform/**"
+      - "infrastructure/aws/ec2/staging-user-data.sh"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Terraform (${{ matrix.environment }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        environment: [dev, staging]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.1"
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive infrastructure/aws/terraform
+
+      # Chỉ kiểm tra cấu hình, không cần AWS credentials và không tạo tài nguyên.
+      - name: Initialize without backend
+        working-directory: infrastructure/aws/terraform/environments/${{ matrix.environment }}
+        run: terraform init -backend=false -input=false -lockfile=readonly
+
+      - name: Validate configuration
+        working-directory: infrastructure/aws/terraform/environments/${{ matrix.environment }}
+        run: terraform validate -no-color

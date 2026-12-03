@@ -5,7 +5,9 @@
 - Harbor chạy trên EC2 riêng với domain `harbor.hminhtri.cloud`.
 - EC2 `microshop-staging` đã tạo, cài Docker/Compose và kiểm tra SSH thành công.
 - Xem [thông tin EC2 staging](ec2/README.md) và [hướng dẫn deploy](../../deploy/compose/README.md).
-- MicroShop chưa được deploy lên staging; Terraform chưa quản lý các máy này.
+- MicroShop đã deploy lên staging; các backend, frontend và MySQL đã kiểm tra hoạt động.
+- [Terraform staging](terraform/README.md) quản lý EC2 hiện có, SSH Security Group,
+  key pair và Elastic IP. Harbor vẫn được quản lý riêng.
 
 ## Kiến trúc mở rộng dự kiến
 

@@ -4,7 +4,7 @@ Thư mục này chứa manifest và lệnh triển khai ứng dụng theo môi t
 
 ```text
 deploy/
-├── compose/       # Compose override/profile cho local và CI
+├── compose/       # Compose override và hướng dẫn staging
 ├── kubernetes/    # Kustomize base và overlays
 └── scripts/       # Script kiểm tra/deploy không chứa secret
 ```
@@ -12,7 +12,9 @@ deploy/
 Trạng thái hiện tại:
 
 - `docker-compose.yml` ở root là Compose baseline đang chạy.
-- `deploy/compose/` mới là skeleton; Order Service chưa đủ runtime để thêm vào Compose.
+- `deploy/compose/` có override staging dùng image từ Harbor và file cấu hình mẫu.
+- `deploy/scripts/` có deploy, smoke test, backup và lệnh Compose cho staging.
+- Xem [hướng dẫn staging](compose/README.md). Chưa triển khai EC2 staging thực tế/CD tự động.
 - `deploy/kubernetes/` mới là Kustomize layout; chưa deploy cluster.
 - AWS provisioning đặt ở `infrastructure/aws/terraform/`, không chạy tự động từ đây.
 

@@ -106,3 +106,13 @@ jobs:
       - name: Show service logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
+
+  # Chỉ phát hành image khi push vào develop/main và toàn bộ test đã qua.
+  publish-images:
+    name: Publish images to Harbor
+    needs: verify
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/image-security.yml
+    secrets:
+      HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+      HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}

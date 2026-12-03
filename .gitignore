@@ -14,3 +14,6 @@ test-results/
 .terraform/
 *.tfstate
 *.tfstate.*
+.staging-current-tag
+.staging-previous-tag
+.backups/

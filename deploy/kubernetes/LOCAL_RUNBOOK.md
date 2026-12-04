@@ -84,10 +84,9 @@ kubectl --context minikube -n microshop port-forward service/frontend 18081:80
 ```
 
 `/api/products` qua Product, `/api/orders` qua Order, API còn lại qua Auth.
-`frontend/nginx.conf` trong source trả `404` cho `/api/internal/*`, `/metrics`
-và `/api/metrics`. Overlay hiện vẫn dùng frontend image `2072f94`, được build
-trước khi thêm hai rule metrics; cần build/load image frontend mới và cập nhật
-tag qua GitOps trước khi xác nhận hai rule metrics có hiệu lực runtime.
+`frontend/nginx.conf` trả `404` cho `/api/internal/*`, `/metrics` và
+`/api/metrics`. Image frontend `7c038fa` đã được kiểm tra qua Service nội bộ
+trong cluster; chi tiết bằng chứng nằm trong `LOCAL_PROGRESS.md`.
 
 Prometheus có thể triển khai trước Grafana để giảm RAM đỉnh; xem
 `deploy/observability/local/README.md`. Sau khi áp dụng, kiểm tra target

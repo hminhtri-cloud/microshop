@@ -194,3 +194,23 @@
   steps successful; the PR #24 merge run passed verify but failed all four
   image jobs at Harbor login. The cause is not established from job metadata.
   Server and Harbor runtime were not accessed or verified.
+
+## 2026-12-05 — Frontend gateway rollout
+
+- Reused `microshop-frontend:7c038fa`, built from the unchanged frontend source
+  in the previous session. Loaded it into the existing Minikube profile and
+  pushed commit `588a035`; Argo synced that exact revision and frontend rollout
+  completed. The running Pod reported image `microshop-frontend:7c038fa` and
+  image ID `sha256:2c21b79dc1233d34df86f12eccc45172282d6c9d2dde179dd4d32614026050be`.
+- From the Order Pod, HTTP requests through `frontend` Service returned `/` 200,
+  `/api/products` 200, `/api/orders` 401 without a token,
+  `/api/internal/sellers/eligibility` 404, `/metrics` 404 and `/api/metrics`
+  404. A separate request to `order-service:8000/metrics` returned 200 and
+  included an Order counter. These requests used cluster Services, not a host
+  port-forward or a browser test.
+- Prometheus was temporarily scaled from one replica to zero to reduce memory.
+  Its desired replica count was restored to one before stopping Minikube; the
+  subsequent Prometheus rollout was not verified. Its `emptyDir` metrics history
+  is ephemeral. MySQL PVC remained Bound before shutdown; no Secret/PVC/volume
+  was removed. RAM dropped to 0.68 GiB free near completion, so Minikube was
+  stopped without further runtime tests.

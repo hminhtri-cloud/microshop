@@ -20,7 +20,7 @@ images:
     newTag: "e655fb9"
   - name: microshop-frontend
     newName: microshop-frontend
-    newTag: "2072f94"
+    newTag: "7c038fa"
 
 patches:
   - path: argocd-namespace-protection.yaml

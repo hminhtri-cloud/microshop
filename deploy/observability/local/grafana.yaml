@@ -40,7 +40,7 @@ data:
       "uid": "microshop-order",
       "title": "MicroShop Order Service",
       "schemaVersion": 41,
-      "version": 1,
+      "version": 2,
       "refresh": "15s",
       "time": {"from": "now-15m", "to": "now"},
       "panels": [
@@ -62,7 +62,7 @@ data:
           "id": 3,
           "title": "HTTP 5xx rate",
           "type": "stat",
-          "targets": [{"refId": "A", "expr": "sum(rate(microshop_order_http_requests_total{status_code=~\"5..\"}[1m]))", "legendFormat": "5xx/s"}],
+          "targets": [{"refId": "A", "expr": "sum(rate(microshop_order_http_requests_total{status_code=~\"5..\"}[1m])) or on() (0 * (up{job=\"order-service\"} == 1))", "legendFormat": "5xx/s"}],
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
         },
         {
@@ -83,6 +83,11 @@ metadata:
     app.kubernetes.io/name: grafana
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: grafana
@@ -108,9 +113,18 @@ spec:
                   key: admin-password
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
+            - name: GF_PLUGINS_PREINSTALL_DISABLED
+              value: "true"
           ports:
             - name: http
               containerPort: 3000
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /api/health
@@ -129,7 +143,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: 250m
-              memory: 256Mi
+              memory: 512Mi
           volumeMounts:
             - name: datasource
               mountPath: /etc/grafana/provisioning/datasources/datasource.yaml
@@ -156,7 +170,7 @@ spec:
             name: grafana-dashboards
         - name: data
           emptyDir:
-            sizeLimit: 128Mi
+            sizeLimit: 512Mi
 ---
 apiVersion: v1
 kind: Service

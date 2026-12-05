@@ -5,10 +5,20 @@ không dùng kube-prometheus-stack. Prometheus giữ dữ liệu trong `emptyDir
 512 MiB, retention 6 giờ; dừng hoặc tạo lại Pod sẽ mất metrics nhưng không ảnh
 hưởng MySQL/PVC ứng dụng.
 
+Grafana local dùng một replica, request 128 MiB RAM, limit 512 MiB và `emptyDir`
+512 MiB. Startup probe cho phép tối đa 5 phút khởi tạo; rollout chỉ chạy một
+Pod tại một thời điểm. `GF_PLUGINS_PREINSTALL_DISABLED=true` ngăn tải các plugin
+gợi ý không cần thiết; Prometheus datasource tích hợp vẫn được dùng. Đây là cấu
+hình demo local, không phải chính sách quản lý plugin cho production.
+
 Prometheus scrape `/metrics` của `order-service` qua DNS nội bộ. Metrics HTTP
 chỉ gắn `method`, route template và status code; không có user ID, order ID,
 token hay URL động. Grafana datasource và dashboard được provision từ
 ConfigMap, không cần chỉnh tay để dựng lại.
+
+Panel 5xx hiển thị 0 khi target Order đang `up` và chưa có chuỗi 5xx; nếu target
+không `up`, nhánh dự phòng không tạo số 0 giả. Panel scrape health cho biết khả
+năng thu thập riêng với tỉ lệ lỗi.
 
 ## Chuẩn bị Secret Grafana
 

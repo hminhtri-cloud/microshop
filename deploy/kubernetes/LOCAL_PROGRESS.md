@@ -245,3 +245,31 @@ two minutes for the `[2m]` rate window, both rules were `inactive` at 17:25:41.
   port-forward was used. RAM was about 0.67 GiB free at the initial baseline,
   improved to about 1.79 GiB while Auth was scaled down, and was 1.69 GiB
   after Auth recovered.
+
+## 2026-12-05 — Grafana local runtime
+
+- Restarted the existing Minikube profile: node Ready, PVC `mysql-data` Bound,
+  Auth and Order each `1/1`, Prometheus `1/1`, and Order scrape target `up`.
+  Created `grafana-admin` only after confirming it did not exist; its password
+  was generated outside Git and was not printed. No existing Secret changed.
+- Initial Grafana 13.3.0 startup was interrupted by liveness during migrations;
+  added a startup probe and a one-Pod rolling strategy. A 256 MiB memory limit
+  was reached during startup, so the local limit was adjusted to 512 MiB.
+  Kubernetes then evicted Grafana when its `emptyDir` exceeded first 128 MiB,
+  then 512 MiB. Logs showed automatic downloads/updates of unneeded plugins.
+  Disabled automatic preinstallation, retained the bounded 512 MiB `emptyDir`,
+  and verified the replacement Pod Ready with zero restarts after over two
+  minutes; `/var/lib/grafana` measured about 1.6 MiB at that point.
+- Through a localhost-only Grafana port-forward, `/api/health` reported database
+  `ok`, provisioned Prometheus datasource health was `OK`, and the provisioned
+  `MicroShop Order Service` dashboard returned four panels. After 20 requests to
+  `/api/orders` returned 401, the dashboard expressions queried via Grafana's
+  datasource proxy returned about 0.44 requests/s for 401, p95 latency 0.00475 s,
+  5xx rate 0 and scrape `up=1`. No dependency failure was induced in this test.
+  The 5xx panel was adjusted to return zero only when Order is up and no 5xx
+  series exists; it does not replace a down target with zero.
+- A localhost-only frontend forward returned `/` and `/api/products` 200, and
+  `/metrics`, `/api/metrics` and `/api/internal/sellers/eligibility` 404.
+  The Grafana UI itself and a dashboard screenshot were not verified; evidence
+  is from its authenticated API and the queries backing the panels. No CPU,
+  RAM, Pod readiness or restart metrics are claimed without their exporters.

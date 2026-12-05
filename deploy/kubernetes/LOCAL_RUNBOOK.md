@@ -108,3 +108,32 @@ Dừng port-forward foreground trước, sau đó tiết kiệm tài nguyên nh�
 bằng `minikube stop -p minikube`. Lệnh xóa namespace/PVC, recreate cluster hay
 `docker compose down -v` là **phá hủy dữ liệu**, không nằm trong runbook thường
 quy và không được tự chạy.
+
+## Demo ngắn trên laptop
+
+Khi Docker Desktop Linux engine đang chạy và máy đủ RAM/ổ đĩa, mở lại profile
+cũ, kiểm tra PVC/Secret hiện có rồi đợi workload:
+
+```powershell
+minikube start -p minikube
+kubectl --context minikube get --raw='/readyz'
+kubectl --context minikube -n microshop get pvc,deploy
+kubectl --context minikube -n observability get deploy
+kubectl --context minikube -n microshop port-forward --address 127.0.0.1 service/frontend 18081:80
+```
+
+Giữ terminal cuối mở; truy cập `http://127.0.0.1:18081/` và
+`http://127.0.0.1:18081/api/products` mong đợi 200. `/api/orders` khi chưa có
+token mong đợi 401; `/metrics`, `/api/metrics` và `/api/internal/...` mong đợi
+404. Checkout đã kiểm thử bằng API với dữ liệu riêng, nút checkout UI vẫn khóa.
+
+Trong terminal khác, nếu muốn xem dashboard:
+
+```powershell
+kubectl --context minikube -n observability port-forward --address 127.0.0.1 service/grafana 13000:3000
+```
+
+Mở `http://127.0.0.1:13000`, tự đăng nhập bằng Secret `grafana-admin` hiện có.
+Dashboard đã kiểm chứng qua API, chưa kiểm chứng giao diện trực tiếp; nó chỉ có
+metrics HTTP của Order và scrape health, không có CPU/RAM Kubernetes. Dừng mỗi
+port-forward bằng `Ctrl+C`, rồi `minikube stop -p minikube` để giữ PVC/Secret.

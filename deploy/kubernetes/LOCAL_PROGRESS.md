@@ -273,3 +273,43 @@ two minutes for the `[2m]` rate window, both rules were `inactive` at 17:25:41.
   The Grafana UI itself and a dashboard screenshot were not verified; evidence
   is from its authenticated API and the queries backing the panels. No CPU,
   RAM, Pod readiness or restart metrics are claimed without their exporters.
+
+## 2026-12-05 — Operational recovery and checkout regression
+
+- Product Pod recovery: deleted only `product-service-94b696499-wr6lx`
+  (UID `b469f516-22d4-48ae-91c8-f9e3696b652b`). Deployment created
+  `product-service-94b696499-bzdqs` (UID `26176dde-fc32-45db-8b24-c194b920eeef`),
+  Ready with the same image ID `sha256:2e6c568be320465a2e4bb7ea7d76ae3ce786b8b8b0b5999b83b84a392ddd0873`;
+  `/products` through Service returned 200 before and after. This was deletion
+  of a Pod, not the previous scale-to-zero alert test.
+- Before MySQL restart, created a gzip-checked dump of `auth_db`, `product_db`
+  and `order_db`, with a completed dump marker. The local backup is
+  `.backups/mysql-k8s-before-restart-20261205.sql.gz` (Git ignored, restricted
+  Windows ACL); its SHA256 is
+  `FAA8E5BFEB91189F756AF94EC458F208F9ADDD8EB7C3CAEAEE68EB56D72745C7`.
+  This is one local copy, not an off-machine backup or a tested restore.
+- Created `order_db.microshop_ops_restart_probe` with isolated record
+  `119e737a-d879-4a8d-8cb8-da76f4533629` and value `restart-check-20261205`.
+  MySQL Pod UID changed from `677fbf89-08e6-4d05-9f0d-abb55d919d1c` to
+  `61545899-9a36-43d8-99e9-247b08e4582e`; the record persisted, PVC
+  `mysql-data` remained Bound to the same volume, and Auth/Product/Order
+  `/ready` each returned 200. The probe record is intentionally retained.
+- GitOps Pod-template rollout: before test, frontend UID was
+  `488c59b1-e393-4b5a-821b-dd459010e7f0`. Commit `9350ca0` added a harmless
+  Pod-template annotation; Argo synced it and created Ready Pod UID
+  `ec6254b5-3668-4bc5-9cba-15b9b8918b8a`. Revert `42cdf6d` synced and restored
+  the baseline template with Ready Pod UID `aaca5e71-11be-4d2a-9255-40bfc4945946`.
+  At each stage image `microshop-frontend:7c038fa` and image ID
+  `sha256:2c21b79dc1233d34df86f12eccc45172282d6c9d2dde179dd4d32614026050be`
+  stayed the same; `/` and `/api/products` returned 200. This is a template
+  rollback, not an application image/version rollback or the old metadata-only test.
+- Kubernetes checkout regression used isolated new test accounts and products,
+  requests through `http://frontend/api`, and the existing MySQL PVC. Create
+  returned 201, same idempotency key returned 200 and the same order ID, total
+  was `250000.00` with two seller orders, mock payment returned 200/`paid`,
+  order status was `pending`, and each product had quantity 2 after starting
+  at 3. Test data remains in the cluster; no credentials are recorded here.
+  This is Kubernetes/MySQL evidence, distinct from isolated SQLite tests.
+- End-of-test: five application Deployments, Grafana and Prometheus were all
+  `1/1`; Argo was `Synced`/`Healthy`; PVC remained Bound. `origin/develop` had
+  advanced to `1d378de` (Terraform staging PR #25), not merged in this session.

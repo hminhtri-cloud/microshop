@@ -214,3 +214,34 @@
   is ephemeral. MySQL PVC remained Bound before shutdown; no Secret/PVC/volume
   was removed. RAM dropped to 0.68 GiB free near completion, so Minikube was
   stopped without further runtime tests.
+
+## 2026-12-05 — Prometheus alert runtime verification
+
+All times below are Asia/Ho_Chi_Minh (UTC+07). Prometheus was `1/1` Ready;
+its `/api/v1/targets` reported the Order target `up`, and `/api/v1/rules`
+reported both alert rules loaded with `health=ok`. After allowing more than
+two minutes for the `[2m]` rate window, both rules were `inactive` at 17:25:41.
+
+- `MicroShopOrderServiceUnavailable` uses `up{job="order-service"} == 0`
+  with `for: 1m`. Commit `41fd71c` temporarily set Order replicas to zero;
+  Argo synced the exact commit and Order was `0/0`. The rule was `pending`
+  at 17:26:40 and `firing` at 17:27:41. Revert `5b89456` restored one replica
+  through Argo; Order rollout completed and the rule was `inactive` at
+  17:28:42.
+- `MicroShopOrderHigh5xxRate` uses the ratio of Order 5xx request rate to all
+  Order request rate over `[2m]`, greater than 0.05 for two minutes. A newly
+  registered test customer made authenticated `GET /orders` requests from the
+  Product Pod: HTTP 200 before the test. Commit `721df99` temporarily scaled
+  Auth to zero via Argo; the same valid requests returned HTTP 503 starting
+  at 17:30:44. The Prometheus expression returned approximately 0.0822; the
+  rule was `pending` at 17:31:24 and `firing` at 17:33:26.
+- Revert `a29385b` restored Auth via Argo. The same request returned HTTP 200
+  at 17:34:08, both Auth and Order became `1/1`, and the 5xx rule became
+  `inactive` at 17:35:59 as the rate window recovered. At 17:36:13 the target
+  was `up`, both rules were `inactive` and `/api/v1/alerts` was empty. The test
+  customer remains in the existing database; no credential or token is stored
+  in this repository. No Alertmanager notification was sent.
+- The MySQL PVC remained Bound and neither Secret nor PVC was changed. No
+  port-forward was used. RAM was about 0.67 GiB free at the initial baseline,
+  improved to about 1.79 GiB while Auth was scaled down, and was 1.69 GiB
+  after Auth recovered.

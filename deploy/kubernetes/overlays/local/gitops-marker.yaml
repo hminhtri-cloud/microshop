@@ -4,8 +4,3 @@ metadata:
   name: frontend
   annotations:
     microshop.io/gitops-revision: "1"
-spec:
-  template:
-    metadata:
-      annotations:
-        microshop.io/rollout-test: "20261205"

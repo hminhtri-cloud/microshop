@@ -1,0 +1,34 @@
+expose:
+  type: ingress
+  tls:
+    enabled: true
+    certSource: secret
+    secret:
+      secretName: harbor-tls
+  ingress:
+    className: traefik
+    annotations:
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+existingSecretAdminPassword: harbor-admin
+
+persistence:
+  enabled: true
+  resourcePolicy: keep
+  persistentVolumeClaim:
+    registry:
+      storageClass: local-path
+      size: 10Gi
+    jobservice:
+      jobLog:
+        storageClass: local-path
+    database:
+      storageClass: local-path
+    redis:
+      storageClass: local-path
+
+updateStrategy:
+  type: Recreate
+
+trivy:
+  enabled: false

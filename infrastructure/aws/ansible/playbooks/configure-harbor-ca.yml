@@ -1,0 +1,83 @@
+---
+- name: Configure Harbor CA on the K3s nodes
+  hosts: k3s_cluster
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    registry_file: /etc/rancher/k3s/registries.yaml
+    harbor_ca_destination: "/etc/rancher/k3s/harbor-{{ harbor_host }}-ca.crt"
+    k3s_service: "{{ 'k3s' if 'k3s_server' in group_names else 'k3s-agent' }}"
+  tasks:
+    - name: Validate registry host and CA arguments
+      ansible.builtin.assert:
+        that:
+          - harbor_host is defined
+          - harbor_host is match('^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
+          - harbor_ca_source is defined
+    - name: Ensure K3s configuration directory exists
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Copy the public CA certificate to the node
+      ansible.builtin.copy:
+        src: "{{ harbor_ca_source }}"
+        dest: "{{ harbor_ca_destination }}"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart K3s
+
+    - name: Check for existing containerd registry settings
+      ansible.builtin.stat:
+        path: "{{ registry_file }}"
+      register: registry_file_stat
+
+    - name: Read existing registry settings
+      ansible.builtin.slurp:
+        src: "{{ registry_file }}"
+      register: registry_file_contents
+      when: registry_file_stat.stat.exists
+      no_log: true
+
+    - name: Add the Harbor CA while preserving other registry settings
+      vars:
+        registry_settings: "{{ (registry_file_contents.content | default('') | b64decode | from_yaml) or {} }}"
+        harbor_settings: >-
+          {{ {'configs': {harbor_host: {'tls': {'ca_file': harbor_ca_destination, 'insecure_skip_verify': false}}}} }}
+      ansible.builtin.copy:
+        content: "{{ registry_settings | combine(harbor_settings, recursive=true) | to_nice_yaml(indent=2) }}"
+        dest: "{{ registry_file }}"
+        owner: root
+        group: root
+        mode: '0600'
+      notify: Restart K3s
+      no_log: true
+
+    - name: Apply registry settings before proceeding to the next node
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for the node to become ready
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - "node/{{ ansible_facts.hostname | lower }}"
+          - --timeout=30s
+      delegate_to: "{{ groups['k3s_server'][0] }}"
+      changed_when: false
+      register: node_ready
+      until: node_ready.rc == 0
+      retries: 6
+      delay: 5
+
+  handlers:
+    - name: Restart K3s
+      ansible.builtin.service:
+        name: "{{ k3s_service }}"
+        state: restarted

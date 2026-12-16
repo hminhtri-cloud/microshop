@@ -38,3 +38,18 @@ terraform.rc
 *.key
 id_rsa
 id_ed25519
+
+# Ansible
+inventory.ini
+*.retry
+vault-password.txt
+
+# Harbor and certificates
+*.key
+*.pem
+*.crt
+
+# Credentials
+.env
+.env.*
+!.env.example

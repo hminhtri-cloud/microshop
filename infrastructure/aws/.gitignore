@@ -1,0 +1,7 @@
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.pem
+*.key
+inventory.ini
+k3s.yaml

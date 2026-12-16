@@ -1,2 +1,11 @@
 services/product-service/init-product-db.sh text eol=lf
 services/order-service/init-order-db.sh text eol=lf
+deploy/scripts/deploy-k3s-dev.sh text eol=lf
+deploy/scripts/publish-harbor.sh text eol=lf
+infrastructure/aws/harbor/install.sh text eol=lf
+services/product-service/init-product-db.sh text eol=lf
+services/order-service/init-order-db.sh text eol=lf
+deploy/scripts/deploy-k3s-dev.sh text eol=lf
+deploy/scripts/publish-harbor.sh text eol=lf
+infrastructure/aws/harbor/install.sh text eol=lf
+deploy/scripts/deploy-microshop-after-k3s.sh text eol=lf

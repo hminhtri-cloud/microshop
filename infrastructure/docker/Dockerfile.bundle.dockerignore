@@ -1,0 +1,24 @@
+# The context is the Microshop repository root.
+**
+!infrastructure/docker/Dockerfile.bundle
+!infrastructure/docker/Dockerfile.bundle.dockerignore
+!frontend/index.html
+!frontend/nginx.conf
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig*.json
+!frontend/vite.config.*
+!frontend/src/**
+!frontend/public/**
+!services/auth-service/requirements.txt
+!services/auth-service/app/**
+!services/product-service/requirements.txt
+!services/product-service/app/**
+!services/order-service/requirements.txt
+!services/order-service/app/**
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/__pycache__/
+**/*.py[cod]
